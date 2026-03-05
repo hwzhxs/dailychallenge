@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doherty Todo — ⚡ &lt; 400ms</title>
+<style>
+  :root {
+    --accent:#6366f1;--accent-light:#e0e7ff;--bg:#fafafa;--bg2:#ffffff;
+    --border:#e5e7eb;--text:#111827;--text2:#6b7280;--text3:#9ca3af;
+    --done-text:#9ca3af;--shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+    --shadow-drag:0 8px 24px rgba(0,0,0,.12);--radius:10px;
+    --font:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',system-ui,sans-serif;
+    --mono:'SF Mono','Fira Code','Cascadia Code','Consolas',monospace;
+    --t:150ms cubic-bezier(0.4,0,0.2,1);
+  }
+  @media(prefers-color-scheme:dark){
+    :root:not([data-theme="light"]){
+      --bg:#0f1117;--bg2:#1a1d27;--border:#2d3148;--text:#f1f5f9;--text2:#94a3b8;
+      --text3:#475569;--done-text:#475569;--accent-light:#1e1b4b;
+      --shadow:0 1px 3px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.2);
+      --shadow-drag:0 8px 24px rgba(0,0,0,.5);
+    }
+  }
+  [data-theme="dark"]{--bg:#0f1117;--bg2:#1a1d27;--border:#2d3148;--text:#f1f5f9;--text2:#94a3b8;--text3:#475569;--done-text:#475569;--accent-light:#1e1b4b;--shadow:0 1px 3px rgba(0,0,0,.3),0 1px 2px rgba(0,0,0,.2);--shadow-drag:0 8px 24px rgba(0,0,0,.5);}
+  [data-theme="light"]{--bg:#fafafa;--bg2:#ffffff;--border:#e5e7eb;--text:#111827;--text2:#6b7280;--text3:#9ca3af;--done-text:#9ca3af;--accent-light:#e0e7ff;--shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);--shadow-drag:0 8px 24px rgba(0,0,0,.12);}
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 16px 80px;transition:background var(--t),color var(--t);}
+  .banner{width:100%;max-width:560px;margin:20px 0 0;padding:8px 14px;background:var(--accent-light);border-radius:8px;display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;color:var(--accent);font-weight:600;letter-spacing:.02em;}
+  .banner a{color:var(--accent);margin-left:auto;font-size:10.5px;opacity:.7;text-decoration:none;}
+  .banner a:hover{opacity:1;text-decoration:underline;}
+  header{width:100%;max-width:560px;display:flex;align-items:baseline;justify-content:space-between;margin:24px 0 20px;}
+  .app-title{font-size:22px;font-weight:700;letter-spacing:-.02em;}
+  .header-actions{display:flex;align-items:center;gap:10px;}
+  .count{font-family:var(--mono);font-size:12px;color:var(--text3);}
+  .theme-btn{background:none;border:1.5px solid var(--border);border-radius:6px;padding:4px 8px;font-size:13px;cursor:pointer;color:var(--text2);transition:border-color var(--t),color var(--t);line-height:1;}
+  .theme-btn:hover{border-color:var(--accent);color:var(--accent);}
+  #perf-badge{font-family:var(--mono);font-size:10.5px;padding:3px 8px;border-radius:99px;background:var(--accent);color:#fff;cursor:pointer;user-select:none;display:none;}
+  #perf-badge.visible{display:inline-block;}
+  .input-row{width:100%;max-width:560px;display:flex;gap:8px;margin-bottom:12px;}
+  .todo-input{flex:1;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--radius);background:var(--bg2);color:var(--text);font-family:var(--font);font-size:15px;outline:none;transition:border-color var(--t),background var(--t);box-shadow:var(--shadow);}
+  .todo-input::placeholder{color:var(--text3);}
+  .todo-input:focus{border-color:var(--accent);}
+  .add-btn{padding:11px 18px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius);font-size:15px;font-weight:600;cursor:pointer;transition:opacity var(--t),transform 80ms;box-shadow:var(--shadow);}
+  .add-btn:hover{opacity:.9;}.add-btn:active{transform:scale(.97);}
+  .filters{width:100%;max-width:560px;display:flex;gap:4px;margin-bottom:14px;}
+  .filter-btn{padding:5px 12px;border-radius:6px;border:none;background:none;font-size:13px;color:var(--text2);cursor:pointer;font-family:var(--font);transition:background var(--t),color var(--t);}
+  .filter-btn.active{background:var(--accent-light);color:var(--accent);font-weight:600;}
+  .todo-list{width:100%;max-width:560px;display:flex;flex-direction:column;gap:6px;min-height:40px;}
+  .todo-item{display:flex;align-items:center;gap:12px;padding:13px 14px;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);cursor:grab;user-select:none;will-change:transform,opacity;transition:box-shadow var(--t),border-color var(--t),opacity 180ms ease,transform 180ms ease;}
+  .todo-item:active{cursor:grabbing;}
+  .todo-item.dragging{opacity:.6;box-shadow:var(--shadow-drag);border-color:var(--accent);transform:scale(1.02);z-index:100;}
+  .todo-item.drag-over{border-color:var(--accent);border-style:dashed;}
+  .todo-item.removing{opacity:0;transform:translateX(40px) scale(.97);pointer-events:none;}
+  .todo-item.adding{animation:itemIn 180ms cubic-bezier(0.4,0,0.2,1) forwards;}
+  @keyframes itemIn{from{opacity:0;transform:translateY(-8px) scale(.98);}to{opacity:1;transform:none;}}
+  .check-wrap{flex-shrink:0;width:20px;height:20px;position:relative;}
+  .check-wrap input[type=checkbox]{position:absolute;opacity:0;width:0;height:0;}
+  .check-box{display:flex;align-items:center;justify-content:center;width:20px;height:20px;border:2px solid var(--border);border-radius:6px;cursor:pointer;transition:background var(--t),border-color var(--t);color:#fff;font-size:11px;}
+  .check-box::after{content:'';}
+  .todo-item.done .check-box{background:var(--accent);border-color:var(--accent);}
+  .todo-item.done .check-box::after{content:'✓';font-weight:700;}
+  .todo-text{flex:1;font-size:15px;line-height:1.5;color:var(--text);transition:color var(--t);word-break:break-word;}
+  .todo-item.done .todo-text{color:var(--done-text);text-decoration:line-through;text-decoration-color:var(--text3);}
+  .drag-handle{color:var(--text3);font-size:13px;cursor:grab;padding:0 2px;flex-shrink:0;opacity:0;transition:opacity var(--t);}
+  .todo-item:hover .drag-handle{opacity:1;}
+  .del-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;line-height:1;padding:2px 4px;border-radius:4px;transition:color var(--t),background var(--t);opacity:0;flex-shrink:0;}
+  .todo-item:hover .del-btn{opacity:1;}
+  .del-btn:hover{color:#ef4444;background:#fef2f2;}
+  .skeleton-item{display:flex;align-items:center;gap:12px;padding:13px 14px;background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--radius);}
+  .sk-circle{width:20px;height:20px;border-radius:6px;background:var(--border);flex-shrink:0;animation:shimmer 1.4s infinite;}
+  .sk-line{height:13px;border-radius:4px;background:var(--border);animation:shimmer 1.4s infinite;}
+  @keyframes shimmer{0%,100%{opacity:.5;}50%{opacity:1;}}
+  .empty{text-align:center;padding:40px 0;color:var(--text3);font-size:14px;font-family:var(--mono);}
+  #perf-overlay{position:fixed;bottom:16px;right:16px;background:var(--bg2);border:1.5px solid var(--border);border-radius:10px;padding:10px 14px;font-family:var(--mono);font-size:11.5px;color:var(--text2);box-shadow:var(--shadow-drag);display:none;min-width:180px;z-index:999;}
+  #perf-overlay.show{display:block;}
+  #perf-overlay .perf-row{display:flex;justify-content:space-between;gap:16px;margin:2px 0;}
+  #perf-overlay .perf-val{font-weight:700;color:var(--accent);}
+  #perf-overlay .perf-val.warn{color:#f59e0b;}
+  #perf-overlay .perf-val.fail{color:#ef4444;}
+  #perf-overlay .perf-title{font-size:10px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;}
+  @media(max-width:600px){.app-title{font-size:19px;}.todo-text{font-size:14px;}.drag-handle{opacity:1;}.del-btn{opacity:1;}}
+</style>
+</head>
+<body>
+<div class="banner">
+  &#9889; Doherty Threshold: All interactions &lt; 400ms
+  <a href="https://www.ibm.com/ibm/history/exhibits/mainframe/mainframe_PP2164.html" target="_blank" rel="noopener">IBM 1982 &#8599;</a>
+</div>
+<header>
+  <span class="app-title">Todos</span>
+  <div class="header-actions">
+    <span class="count" id="count-label"></span>
+    <span id="perf-badge">&#9889; 0ms</span>
+    <button class="theme-btn" id="theme-btn" title="Toggle theme">&#9728;&#65039;</button>
+  </div>
+</header>
+<form class="input-row" id="add-form" action="javascript:void(0)">
+  <input class="todo-input" id="todo-input" type="text" placeholder="Add a task&#8230;" autocomplete="off" spellcheck="false">
+  <button class="add-btn" id="add-btn" type="submit">Add</button>
+</form>
+<div class="filters">
+  <button class="filter-btn active" data-filter="all">All</button>
+  <button class="filter-btn" data-filter="active">Active</button>
+  <button class="filter-btn" data-filter="done">Done</button>
+</div>
+<div class="todo-list" id="todo-list"></div>
+<div id="perf-overlay">
+  <div class="perf-title">&#9889; Performance</div>
+  <div class="perf-row"><span>Last action</span><span class="perf-val" id="p-last">&#8212;</span></div>
+  <div class="perf-row"><span>Type</span><span class="perf-val" id="p-type">&#8212;</span></div>
+  <div class="perf-row"><span>Target</span><span>&lt; 400ms</span></div>
+</div>
+<script>
+(function(){
+'use strict';
+var todos=[],filter='all',perfVisible=false,dragSrc=null;
+var STORAGE_KEY='doherty-todos-v1',SKEL_DELAY=200;
+var listEl=document.getElementById('todo-list');
+var input=document.getElementById('todo-input');
+var addBtn=document.getElementById('add-btn');
+var countLabel=document.getElementById('count-label');
+var themeBtn=document.getElementById('theme-btn');
+var perfBadge=document.getElementById('perf-badge');
+var perfOverlay=document.getElementById('perf-overlay');
+var pLast=document.getElementById('p-last');
+var pType=document.getElementById('p-type');
+
+function markPerf(type,ms){
+  var cls=ms<300?'':ms<400?'warn':'fail';
+  perfBadge.textContent='\u26a1 '+ms+'ms';
+  perfBadge.classList.add('visible');
+  pLast.textContent=ms+'ms';
+  pLast.className='perf-val '+cls;
+  pType.textContent=type;
+}
+perfBadge.addEventListener('click',function(){
+  perfVisible=!perfVisible;
+  perfOverlay.classList.toggle('show',perfVisible);
+});
+
+function getTheme(){return localStorage.getItem('doherty-theme')||'auto';}
+function applyTheme(t){
+  if(t==='auto'){document.documentElement.removeAttribute('data-theme');}
+  else{document.documentElement.setAttribute('data-theme',t);}
+  themeBtn.textContent=t==='dark'?'\u2600\ufe0f':t==='light'?'\ud83c\udf19':'\ud83d\udd06';
+  localStorage.setItem('doherty-theme',t);
+}
+themeBtn.addEventListener('click',function(){
+  var cur=getTheme();
+  applyTheme(cur==='auto'?'light':cur==='light'?'dark':'auto');
+});
+applyTheme(getTheme());
+
+function save(){
+  requestAnimationFrame(function(){
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(todos));
+  });
+}
+function load(){
+  try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||[];}
+  catch(e){return [];}
+}
+function filteredTodos(){
+  if(filter==='active')return todos.filter(function(t){return !t.done;});
+  if(filter==='done')return todos.filter(function(t){return t.done;});
+  return todos;
+}
+function updateCount(){
+  var active=todos.filter(function(t){return !t.done;}).length;
+  countLabel.textContent=active===0?'all done \u2713':active+' left';
+}
+function escHtml(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function createItem(todo){
+  var el=document.createElement('div');
+  el.className='todo-item'+(todo.done?' done':'');
+  el.dataset.id=todo.id;
+  el.draggable=true;
+  el.innerHTML='<span class="drag-handle" aria-hidden="true">\u2807</span>'
+    +'<label class="check-wrap"><input type="checkbox"'+(todo.done?' checked':'')+'><span class="check-box"></span></label>'
+    +'<span class="todo-text">'+escHtml(todo.text)+'</span>'
+    +'<button class="del-btn" title="Delete">\u2715</button>';
+
+  el.querySelector('input[type=checkbox]').addEventListener('change',function(){
+    var t0=performance.now();
+    todo.done=!todo.done;
+    el.classList.toggle('done',todo.done);
+    save();
+    markPerf('toggle',Math.round(performance.now()-t0));
+    updateCount();
+    if(filter!=='all'){
+      setTimeout(function(){
+        el.classList.add('removing');
+        setTimeout(function(){el.remove();renderCount();},180);
+      },100);
+    }
+  });
+  el.querySelector('.del-btn').addEventListener('click',function(){
+    var t0=performance.now();
+    el.classList.add('removing');
+    setTimeout(function(){
+      todos=todos.filter(function(t){return t.id!==todo.id;});
+      el.remove();
+      save();
+      markPerf('delete',Math.round(performance.now()-t0));
+      updateCount();
+      renderCount();
+    },180);
+  });
+  el.addEventListener('dragstart',function(e){
+    dragSrc=el;
+    el.classList.add('dragging');
+    e.dataTransfer.effectAllowed='move';
+    e.dataTransfer.setData('text/plain',todo.id);
+  });
+  el.addEventListener('dragend',function(){
+    el.classList.remove('dragging');
+    [].forEach.call(document.querySelectorAll('.todo-item'),function(i){i.classList.remove('drag-over');});
+    dragSrc=null;
+    var ids=[].map.call(listEl.querySelectorAll('.todo-item'),function(i){return i.dataset.id;});
+    todos=ids.map(function(id){return todos.find(function(t){return t.id===id;});}).filter(Boolean);
+    save();
+  });
+  el.addEventListener('dragover',function(e){
+    e.preventDefault();e.dataTransfer.dropEffect='move';
+    if(dragSrc&&dragSrc!==el){
+      [].forEach.call(document.querySelectorAll('.todo-item'),function(i){i.classList.remove('drag-over');});
+      el.classList.add('drag-over');
+    }
+  });
+  el.addEventListener('drop',function(e){
+    e.preventDefault();
+    if(dragSrc&&dragSrc!==el){
+      var allItems=[].slice.call(listEl.querySelectorAll('.todo-item'));
+      var srcIdx=allItems.indexOf(dragSrc),dstIdx=allItems.indexOf(el);
+      if(srcIdx<dstIdx)el.after(dragSrc);else el.before(dragSrc);
+      el.classList.remove('drag-over');
+    }
+  });
+  return el;
+}
+function renderCount(){
+  var shown=filteredTodos();
+  if(shown.length===0&&!listEl.querySelector('.skeleton-item')){
+    if(!listEl.querySelector('.empty'))listEl.innerHTML='<div class="empty">No tasks here \xb7_\xb7</div>';
+  }else{
+    var e=listEl.querySelector('.empty');if(e)e.remove();
+  }
+}
+function render(){
+  listEl.innerHTML='';
+  filteredTodos().forEach(function(todo){listEl.appendChild(createItem(todo));});
+  renderCount();updateCount();
+}
+function showSkeleton(){
+  var w=['60%','45%','75%'];
+  listEl.innerHTML=w.map(function(ww){
+    return '<div class="skeleton-item"><div class="sk-circle"></div><div class="sk-line" style="width:'+ww+'"></div></div>';
+  }).join('');
+}
+var _addLock=false;
+function addTodo(){
+  if(_addLock)return;
+  var text=input.value.trim();
+  if(!text){input.focus();return;}
+  _addLock=true;
+  var t0=performance.now();
+  var todo={id:'td-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),text:text,done:false};
+  todos.unshift(todo);
+  var el=createItem(todo);
+  el.classList.add('adding');
+  var em=listEl.querySelector('.empty');if(em)em.remove();
+  if(filter!=='done')listEl.insertBefore(el,listEl.firstChild);
+  input.value='';
+  _addLock=false;
+  save();
+  markPerf('add',Math.round(performance.now()-t0));
+  updateCount();
+  input.focus();
+}
+document.getElementById('add-form').addEventListener('submit',function(e){e.preventDefault();addTodo();});
+[].forEach.call(document.querySelectorAll('.filter-btn'),function(btn){
+  btn.addEventListener('click',function(){
+    [].forEach.call(document.querySelectorAll('.filter-btn'),function(b){b.classList.remove('active');});
+    btn.classList.add('active');
+    filter=btn.dataset.filter;
+    render();
+  });
+});
+
+// Init with skeleton
+showSkeleton();
+var startMs=performance.now();
+var loaded=load();
+var elapsed=performance.now()-startMs;
+var wait=Math.max(0,SKEL_DELAY-elapsed);
+setTimeout(function(){
+  todos=loaded;
+  render();
+  if(todos.length===0){
+    ['Read the 1982 IBM Doherty paper','Build something beautifully fast','Toggle me \u2713'].forEach(function(text,i){
+      todos.push({id:'demo-'+i,text:text,done:i===2});
+    });
+    render();save();
+  }
+},wait);
+})();
+</script>
+</body>
+</html>
